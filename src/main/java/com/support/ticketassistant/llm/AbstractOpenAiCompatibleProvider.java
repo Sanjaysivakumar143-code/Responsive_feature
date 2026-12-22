@@ -3,6 +3,7 @@ package com.support.ticketassistant.llm;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.support.ticketassistant.exception.LlmTimeoutException;
 import com.support.ticketassistant.exception.LlmValidationException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Retryable;
@@ -17,10 +18,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Shared implementation for any provider exposing an OpenAI-compatible
- * {@code /chat/completions} endpoint (OpenAI, NVIDIA NIM, ...).
- */
 public abstract class AbstractOpenAiCompatibleProvider implements LlmProvider {
 
     private final RestClient restClient;
@@ -28,6 +25,9 @@ public abstract class AbstractOpenAiCompatibleProvider implements LlmProvider {
     private final String model;
     private final boolean jsonMode;
     private final String promptTemplate;
+
+    @Value("${llm.temperature:0.0}")
+    private double temperature;
 
     protected AbstractOpenAiCompatibleProvider(String baseUrl, String apiKey, String model,
                                                long timeoutMs, boolean jsonMode, ObjectMapper objectMapper) {
@@ -66,6 +66,7 @@ public abstract class AbstractOpenAiCompatibleProvider implements LlmProvider {
 
         Map<String, Object> body = new HashMap<>();
         body.put("model", model);
+        body.put("temperature", temperature);
         body.put("messages", List.of(Map.of("role", "user", "content", prompt)));
         if (jsonMode) {
             body.put("response_format", Map.of("type", "json_object"));
@@ -96,7 +97,6 @@ public abstract class AbstractOpenAiCompatibleProvider implements LlmProvider {
         }
     }
 
-    /** Strips markdown code fences / surrounding prose some models add around JSON. */
     private String extractJson(String raw) {
         if (raw == null) return "";
         int start = raw.indexOf('{');

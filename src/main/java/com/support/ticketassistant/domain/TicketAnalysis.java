@@ -2,11 +2,14 @@ package com.support.ticketassistant.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 @Embeddable
 public class TicketAnalysis {
 
-    private String category;
+    @Enumerated(EnumType.STRING)
+    private Category category;
 
     @Column(length = 1000)
     private String summary;
@@ -14,12 +17,13 @@ public class TicketAnalysis {
     @Column(length = 2000)
     private String suggestedResponse;
 
-    private String recommendedTeam;
+    @Enumerated(EnumType.STRING)
+    private Team recommendedTeam;
 
     private Double confidence;
 
-    public String getCategory() { return category; }
-    public void setCategory(String category) { this.category = category; }
+    public Category getCategory() { return category; }
+    public void setCategory(Category category) { this.category = category; }
 
     public String getSummary() { return summary; }
     public void setSummary(String summary) { this.summary = summary; }
@@ -27,8 +31,8 @@ public class TicketAnalysis {
     public String getSuggestedResponse() { return suggestedResponse; }
     public void setSuggestedResponse(String suggestedResponse) { this.suggestedResponse = suggestedResponse; }
 
-    public String getRecommendedTeam() { return recommendedTeam; }
-    public void setRecommendedTeam(String recommendedTeam) { this.recommendedTeam = recommendedTeam; }
+    public Team getRecommendedTeam() { return recommendedTeam; }
+    public void setRecommendedTeam(Team recommendedTeam) { this.recommendedTeam = recommendedTeam; }
 
     public Double getConfidence() { return confidence; }
     public void setConfidence(Double confidence) { this.confidence = confidence; }

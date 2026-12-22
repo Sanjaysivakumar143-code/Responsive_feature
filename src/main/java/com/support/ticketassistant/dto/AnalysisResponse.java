@@ -1,12 +1,14 @@
 package com.support.ticketassistant.dto;
 
+import com.support.ticketassistant.domain.Category;
+import com.support.ticketassistant.domain.Team;
 import com.support.ticketassistant.domain.TicketAnalysis;
 
 public record AnalysisResponse(
-        String category,
+        Category category,
         String summary,
         String suggestedResponse,
-        String recommendedTeam,
+        Team recommendedTeam,
         Double confidence
 ) {
     public static AnalysisResponse from(TicketAnalysis analysis) {

@@ -1,5 +1,18 @@
 package com.support.ticketassistant.service;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import com.support.ticketassistant.domain.Category;
+import com.support.ticketassistant.domain.Team;
 import com.support.ticketassistant.domain.Ticket;
 import com.support.ticketassistant.domain.TicketAnalysis;
 import com.support.ticketassistant.domain.TicketStatus;
@@ -9,16 +22,6 @@ import com.support.ticketassistant.llm.LlmAnalysisRequest;
 import com.support.ticketassistant.llm.LlmAnalysisResult;
 import com.support.ticketassistant.llm.LlmProvider;
 import com.support.ticketassistant.repository.TicketRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 @Service
 public class TicketAnalysisService {
@@ -42,7 +45,6 @@ public class TicketAnalysisService {
         ticket.setStatus(TicketStatus.PROCESSING);
         ticket.setUpdatedAt(Instant.now());
         try {
-            // Continue with the instance save(), Since it carries the new @Version.
             ticket = ticketRepository.save(ticket);
         } catch (OptimisticLockingFailureException e) {
             log.warn("Ticket {} was modified concurrently before analysis started; skipping", ticketId);
@@ -61,10 +63,10 @@ public class TicketAnalysisService {
             validate(result);
 
             TicketAnalysis analysis = new TicketAnalysis();
-            analysis.setCategory(result.category());
+            analysis.setCategory(normalizeCategory(result.category()));
             analysis.setSummary(result.summary());
             analysis.setSuggestedResponse(result.suggestedResponse());
-            analysis.setRecommendedTeam(result.recommendedTeam());
+            analysis.setRecommendedTeam(normalizeTeam(result.recommendedTeam()));
             analysis.setConfidence(result.confidence());
 
             ticket.setAnalysis(analysis);
@@ -74,8 +76,6 @@ public class TicketAnalysisService {
             ticketRepository.save(ticket);
 
         } catch (OptimisticLockingFailureException e) {
-            // Someone else updated the ticket while the LLM call was running.
-            // Their write wins; don't overwrite it with this (now stale) result.
             log.warn("Ticket {} was modified concurrently during analysis; discarding this result", ticketId);
         } catch (LlmTimeoutException e) {
             markFailed(ticket, "LLM request timed out: " + e.getMessage());
@@ -84,6 +84,16 @@ public class TicketAnalysisService {
         } catch (Exception e) {
             markFailed(ticket, "Unexpected error during analysis: " + e.getMessage());
         }
+    }
+
+    private Category normalizeCategory(String raw) {
+        Category category = Category.from(raw);
+        return category;
+    }
+
+    private Team normalizeTeam(String raw) {
+        Team team = Team.from(raw);
+        return team;
     }
 
     private String sanitizeForLlm(String description) {

@@ -9,7 +9,31 @@ with a single JSON object only, matching exactly this schema:
   "confidence": number
 }
 
-Do not include any text outside the JSON object.
+Rules:
+- "category" MUST be exactly one of these values, copied character for character
+  (uppercase, with underscores): IMPORT_FAILURE, EXPORT_FAILURE, ACCOUNT_ACCESS,
+  APPLICATION_CRASH, APPLICATION_ERROR, BILLING_ISSUE, PERFORMANCE_ISSUE,
+  GENERAL_INQUIRY, OTHER. If nothing fits, use OTHER. Never invent a new value.
+- "recommendedTeam" MUST be exactly one of: IMPORT_ENGINEERING, ACCOUNT_SECURITY,
+  PLATFORM_ENGINEERING, BILLING, GENERAL_SUPPORT.
+- "confidence" is a number between 0.0 and 1.0.
+- Do not include any text outside the JSON object.
+
+Examples:
+
+Subject: Cannot sign in after password reset
+Description: I reset my password but the portal still says my credentials are invalid.
+Answer: {"category": "ACCOUNT_ACCESS", "summary": "Customer cannot sign in after a password reset.", "suggestedResponse": "Sorry about the trouble. Please try clearing your browser cache; if the problem continues we will reset your account for you.", "recommendedTeam": "ACCOUNT_SECURITY", "confidence": 0.9}
+
+Subject: Charged twice this month
+Description: My invoice shows two identical charges.
+Answer: {"category": "BILLING_ISSUE", "summary": "Customer reports a duplicate charge on their invoice.", "suggestedResponse": "Thank you for flagging this. Our billing team will review the charges and refund any duplicate.", "recommendedTeam": "BILLING", "confidence": 0.92}
+
+Subject: Question about your roadmap
+Description: Do you plan to add dark mode?
+Answer: {"category": "GENERAL_INQUIRY", "summary": "Customer asks about a future feature.", "suggestedResponse": "Thanks for the suggestion. We have passed it to our product team.", "recommendedTeam": "GENERAL_SUPPORT", "confidence": 0.7}
+
+Now analyze this ticket.
 
 Subject: {{subject}}
 Priority: {{priority}}
